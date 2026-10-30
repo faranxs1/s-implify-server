@@ -1,0 +1,90 @@
+{
+  "groups": [
+    {
+      "name": "app.jwt",
+      "type": "com.simplify.config.JwtProperties",
+      "sourceType": "com.simplify.config.JwtProperties"
+    },
+    {
+      "name": "app.password-reset",
+      "type": "com.simplify.config.PasswordResetProperties",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.upload.worker",
+      "type": "com.simplify.config.UploadWorkerProperties",
+      "sourceType": "com.simplify.config.UploadWorkerProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.jwt.expiration-ms",
+      "type": "java.lang.Long",
+      "description": "Token expiration in milliseconds. Default 24 hours.",
+      "sourceType": "com.simplify.config.JwtProperties"
+    },
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Secret key for signing JWTs (min 256 bits for HS256). Use env JWT_SECRET in production.",
+      "sourceType": "com.simplify.config.JwtProperties"
+    },
+    {
+      "name": "app.password-reset.expiration-ms",
+      "type": "java.lang.Long",
+      "description": "Token lifetime in milliseconds. Default 1 hour.",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.password-reset.expose-token-in-response",
+      "type": "java.lang.Boolean",
+      "description": "When true, API response includes devResetLink (local\/dev only).",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.password-reset.from-email",
+      "type": "java.lang.String",
+      "description": "From address; defaults to the SMTP username.",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.password-reset.from-name",
+      "type": "java.lang.String",
+      "description": "Display name on the From header (e.g. S-IMPLIFY).",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.password-reset.reset-url-base",
+      "type": "java.lang.String",
+      "description": "Frontend reset page base URL. Token is appended as ?token=...",
+      "sourceType": "com.simplify.config.PasswordResetProperties"
+    },
+    {
+      "name": "app.upload.worker.core-pool-size",
+      "type": "java.lang.Integer",
+      "description": "Worker threads for concurrent upload jobs (keep low to protect DB).",
+      "sourceType": "com.simplify.config.UploadWorkerProperties"
+    },
+    {
+      "name": "app.upload.worker.max-pool-size",
+      "type": "java.lang.Integer",
+      "sourceType": "com.simplify.config.UploadWorkerProperties"
+    },
+    {
+      "name": "app.upload.worker.queue-capacity",
+      "type": "java.lang.Integer",
+      "description": "Pending jobs before rejecting new uploads with 503.",
+      "sourceType": "com.simplify.config.UploadWorkerProperties"
+    },
+    {
+      "name": "app.upload.worker.temp-dir",
+      "type": "java.lang.String",
+      "description": "Directory for staging uploaded files until the worker finishes.",
+      "sourceType": "com.simplify.config.UploadWorkerProperties"
+    }
+  ],
+  "hints": [],
+  "ignored": {
+    "properties": []
+  }
+}
