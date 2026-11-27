@@ -69,7 +69,8 @@ public class AcceleratedInstructionJdbcRepository {
 
     public List<PlanRow> plans(int districtId, int academicYearId) {
         return jdbc.query("""
-                SELECT p.AcceleratedInstructionPlanId, p.LocalId, p.FirstName, p.LastName, p.CampusCode, p.GradeCode,
+                SELECT p.AcceleratedInstructionPlanId, p.LocalId, COALESCE(p.FirstName, st.FirstName), COALESCE(p.LastName, st.LastName),
+                       COALESCE(p.CampusCode, st.CampusCode), COALESCE(p.GradeCode, st.GradeCode),
                        p.SubjectCode, p.CourseName, p.PlannedHours, p.TutorName, p.GroupSize, p.StartScore, p.CurrentScore,
                        p.PlanStatus, ISNULL(x.Minutes, 0) AS Minutes, x.LastSession, ISNULL(x.Sessions, 0) AS Sessions
                 FROM dbo.AcceleratedInstructionPlans p
@@ -78,6 +79,15 @@ public class AcceleratedInstructionJdbcRepository {
                     FROM dbo.AcceleratedInstructionSessions s
                     WHERE s.AcceleratedInstructionPlanId = p.AcceleratedInstructionPlanId AND s.IsDeleted = 0
                 ) x
+                OUTER APPLY (
+                    -- Fills in campus, grade and name from the student record when the plan does not have them.
+                    SELECT TOP 1 s.FirstName, s.LastName, c.CampusCode, g.GradeCode
+                    FROM dbo.Students s
+                    JOIN dbo.Campuses c ON c.CampusId = s.CampusId
+                    LEFT JOIN dbo.Grades g ON g.GradeId = s.GradeId
+                    WHERE s.LocalId = p.LocalId AND c.DistrictId = p.DistrictId
+                    ORDER BY s.IsActive DESC, s.UpdatedAt DESC
+                ) st
                 WHERE p.DistrictId = ? AND p.AcademicYearId = ? AND p.PlanStatus <> N'Withdrawn'
                 """, (rs, i) -> {
             Date last = rs.getDate("LastSession");
