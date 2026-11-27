@@ -241,6 +241,7 @@ public class GrowthMetricsController {
             dto.setMaster(p.getMaster());
             dto.setCs(p.getCs());
             dto.setGrowth(p.getGrowth());
+            dto.setStudentCount(p.getStudentCount() == null ? 0L : p.getStudentCount());
         });
 
         Optional<Integer> gradeCategoryId = accountabilityGradeService.resolveCampusCategoryId(

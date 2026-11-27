@@ -10,6 +10,9 @@ public class GrowthOverallMetricsResponse {
     private BigDecimal master;
     private BigDecimal cs;
     private BigDecimal growth;
+
+    /** Distinct students in the latest quarter sheet for this scope and filters. */
+    private Long studentCount;
     /** A–F from STAAR Performance cut points (CS). Set when campus or category scope is resolved. */
     private String csGrade;
     /** A–F from Academic Growth cut points. Set when campus or category scope is resolved. */
@@ -82,5 +85,13 @@ public class GrowthOverallMetricsResponse {
 
     public void setGradesByCategory(List<CategoryAccountabilityGradeDto> gradesByCategory) {
         this.gradesByCategory = gradesByCategory;
+    }
+
+    public Long getStudentCount() {
+        return studentCount;
+    }
+
+    public void setStudentCount(Long studentCount) {
+        this.studentCount = studentCount;
     }
 }

@@ -175,12 +175,27 @@ public interface CampusDailyAttendanceRepository extends JpaRepository<CampusDai
     /**
      * Single row for the district and academic year window:
      * [noStudentAbsents, avgCampusAdaAllRows, totalStudents].
-     * {@code noStudentAbsents} = average of {@code AbsentCount}; {@code totalStudents} = average of {@code Enrollment}.
+     * {@code noStudentAbsents} = average of {@code AbsentCount}; {@code totalStudents} = sum over campuses of each
+     * campus's average daily {@code Enrollment} (one row per campus per day, so a plain AVG would give the size of
+     * one average campus, not the district).
      */
     @Query(value = """
             SELECT COALESCE(AVG(CAST(d.AbsentCount AS FLOAT)), 0) AS noStudentAbsents,
                    AVG(CAST(d.CampusADA AS FLOAT)) AS avgCampusAdaAll,
-                   COALESCE(AVG(CAST(d.Enrollment AS FLOAT)), 0) AS totalStudents
+                   COALESCE((
+                       SELECT SUM(per.avgEnrollment)
+                       FROM (
+                           SELECT AVG(CAST(e.Enrollment AS FLOAT)) AS avgEnrollment
+                           FROM dbo.CampusDailyAttendance e
+                           WHERE e.DistrictId = :districtId
+                             AND e.AcademicYearId = :academicYearId
+                             AND e.AttendanceDate >= :startDate
+                             AND e.AttendanceDate <= :endDate
+                             AND (:campusCode IS NULL
+                                  OR LOWER(LTRIM(RTRIM(e.CampusCode))) = LOWER(LTRIM(RTRIM(:campusCode))))
+                           GROUP BY LOWER(LTRIM(RTRIM(e.CampusCode)))
+                       ) per
+                   ), 0) AS totalStudents
             FROM dbo.CampusDailyAttendance d
             WHERE d.DistrictId = :districtId
               AND d.AcademicYearId = :academicYearId

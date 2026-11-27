@@ -187,7 +187,12 @@ public interface GrowthMetricsRepository extends Repository<Campus, Integer> {
                 CAST(AVG(CASE
             """ + GROWTH_MULTI_FILTERS + """
                         THEN CONVERT(decimal(18,4), sgr.Growth * 100.0)
-                    END) AS decimal(18,4)) AS growth
+                    END) AS decimal(18,4)) AS growth,
+                COUNT(DISTINCT CASE
+                        WHEN sgr.LocalId IS NOT NULL
+            """ + OPTIONAL_MULTI_CODE_FILTERS + """
+                        THEN sgr.LocalId
+                    END) AS studentCount
             FROM (
                 SELECT TOP 1 GrowthSheetUploadId
                 FROM dbo.GrowthSheetUploads
@@ -589,6 +594,8 @@ public interface GrowthMetricsRepository extends Repository<Campus, Integer> {
         BigDecimal getMaster();
         BigDecimal getCs();
         BigDecimal getGrowth();
+        /** Distinct students (LocalId) in the quarter sheet after the same scope and filters as the scores. */
+        Long getStudentCount();
     }
 
     interface TeacherGrowthMetricsProjection {
