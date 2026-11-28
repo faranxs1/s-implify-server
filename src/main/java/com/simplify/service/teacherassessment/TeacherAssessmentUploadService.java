@@ -11,7 +11,9 @@ import com.simplify.entity.AcademicYear;
 import com.simplify.entity.DistrictQuarter;
 import com.simplify.entity.TeacherAssessmentRecord;
 import com.simplify.entity.TeacherAssessmentUpload;
+import com.simplify.entity.Campus;
 import com.simplify.repository.AcademicYearRepository;
+import com.simplify.repository.CampusRepository;
 import com.simplify.repository.DistrictQuarterRepository;
 import com.simplify.repository.DistrictRepository;
 import com.simplify.repository.TeacherAssessmentRecordRepository;
@@ -57,6 +59,7 @@ public class TeacherAssessmentUploadService {
     private final DistrictRepository districtRepository;
     private final DistrictQuarterRepository districtQuarterRepository;
     private final AcademicYearRepository academicYearRepository;
+    private final CampusRepository campusRepository;
 
     public TeacherAssessmentUploadService(
             TeacherAssessmentUploadRepository uploadRepository,
@@ -64,13 +67,15 @@ public class TeacherAssessmentUploadService {
             TeacherAssessmentSheetParser parser,
             DistrictRepository districtRepository,
             DistrictQuarterRepository districtQuarterRepository,
-            AcademicYearRepository academicYearRepository) {
+            AcademicYearRepository academicYearRepository,
+            CampusRepository campusRepository) {
         this.uploadRepository = uploadRepository;
         this.recordRepository = recordRepository;
         this.parser = parser;
         this.districtRepository = districtRepository;
         this.districtQuarterRepository = districtQuarterRepository;
         this.academicYearRepository = academicYearRepository;
+        this.campusRepository = campusRepository;
     }
 
     /**
@@ -98,6 +103,90 @@ public class TeacherAssessmentUploadService {
             return Optional.of("scoreMultiplier must be greater than zero");
         }
         return Optional.empty();
+    }
+
+    /**
+     * The sheet's "Campus" column may hold a campus name ("Royalwood Elementary") instead of a code.
+     * Replace a value that matches a campus name in the district with that campus's code; codes stay as they are.
+     */
+    private void resolveCampusNames(List<TeacherAssessmentSheetRowDto> rows, Integer districtId) {
+        if (districtId == null || rows.isEmpty()) return;
+        Map<String, String> codeByName = new HashMap<>();
+        Map<String, java.util.Set<String>> nameWords = new HashMap<>();
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (Campus c : campusRepository.findByDistrictIdOrderByCampusNameAsc(districtId)) {
+            if (c.getCampusCode() == null) continue;
+            codes.add(c.getCampusCode().trim().toUpperCase(Locale.ROOT));
+            if (c.getCampusName() != null) {
+                codeByName.put(campusKey(c.getCampusName()), c.getCampusCode().trim());
+                nameWords.put(c.getCampusCode().trim(), campusWords(c.getCampusName()));
+            }
+        }
+        for (TeacherAssessmentSheetRowDto row : rows) {
+            String v = row.getCampusCode();
+            if (v != null && !v.isBlank() && !codes.contains(v.trim().toUpperCase(Locale.ROOT))) {
+                String code = codeByName.get(campusKey(v));
+                if (code == null) code = campusByWords(v, nameWords);
+                if (code != null) row.setCampusCode(code);
+            }
+            row.setGrade(normalizeGrade(row.getGrade()));
+        }
+    }
+
+    /**
+     * Short names such as "Cravens ECA" → "Stephanie Cravens Early Childhood": every word of the sheet value
+     * (with ECA expanded) must appear in exactly one campus name.
+     */
+    private static String campusByWords(String value, Map<String, java.util.Set<String>> nameWords) {
+        java.util.Set<String> want = campusWords(value);
+        if (want.isEmpty()) return null;
+        String found = null;
+        for (Map.Entry<String, java.util.Set<String>> e : nameWords.entrySet()) {
+            if (e.getValue().containsAll(want)) {
+                if (found != null && !found.equals(e.getKey())) return null; // ambiguous
+                found = e.getKey();
+            }
+        }
+        return found;
+    }
+
+    private static java.util.Set<String> campusWords(String s) {
+        String x = " " + s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ") + " ";
+        x = x.replace(" eca ", " early childhood ").replace(" ec ", " early childhood ")
+             .replace(" elem ", " elementary ").replace(" ms ", " middle ").replace(" hs ", " high ");
+        java.util.Set<String> out = new java.util.HashSet<>(java.util.Arrays.asList(x.trim().split(" ")));
+        out.remove("");
+        out.remove("school");
+        out.remove("academy");
+        out.remove("center");
+        return out;
+    }
+
+    /** "Third" → "3", "Kindergarten" → "K", "Pre-K" → "PRE-K"; anything else stays as written. */
+    static String normalizeGrade(String g) {
+        if (g == null) return null;
+        String k = g.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return switch (k) {
+            case "prek", "prekindergarten", "pk" -> "PRE-K";
+            case "kindergarten", "kinder", "kg", "k" -> "K";
+            case "first", "1st", "grade1" -> "1";
+            case "second", "2nd", "grade2" -> "2";
+            case "third", "3rd", "grade3" -> "3";
+            case "fourth", "4th", "grade4" -> "4";
+            case "fifth", "5th", "grade5" -> "5";
+            case "sixth", "6th", "grade6" -> "6";
+            case "seventh", "7th", "grade7" -> "7";
+            case "eighth", "8th", "grade8" -> "8";
+            case "ninth", "9th", "grade9" -> "9";
+            case "tenth", "10th", "grade10" -> "10";
+            case "eleventh", "11th", "grade11" -> "11";
+            case "twelfth", "12th", "grade12" -> "12";
+            default -> g.trim();
+        };
+    }
+
+    private static String campusKey(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
     private static BigDecimal resolveScoreMultiplier(BigDecimal scoreMultiplier) {
@@ -336,6 +425,7 @@ public class TeacherAssessmentUploadService {
         String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "upload";
         long tParse = System.nanoTime();
         List<TeacherAssessmentSheetRowDto> rows = parser.parseAll(file.getInputStream(), fileName);
+        resolveCampusNames(rows, request.getDistrictId());
         long parseMs = elapsedMs(tParse);
         if (rows.isEmpty()) {
             return failedResponse(
@@ -372,6 +462,10 @@ public class TeacherAssessmentUploadService {
                 int sheetRow = idx + 2;
 
                 String eval = trimMax(row.getEvaluationId(), 50);
+                if ((eval == null || eval.isBlank()) && row.getTeacherIdExternal() != null && !row.getTeacherIdExternal().isBlank()) {
+                    // District T-TESS exports often have no "Evaluation Id"; the row is then labelled with the Teacher Id.
+                    eval = trimMax(row.getTeacherIdExternal(), 50);
+                }
                 if (eval == null || eval.isBlank()) {
                     validationSkipped++;
                     skipDetailEvents.add(
@@ -379,7 +473,7 @@ public class TeacherAssessmentUploadService {
                                     "blank_evaluation_id",
                                     sheetRow,
                                     "",
-                                    "Evaluation Id is missing or blank (required)."));
+                                    "Evaluation Id and Teacher Id are both missing (one is required)."));
                     continue;
                 }
                 row.setEvaluationId(eval);

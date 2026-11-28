@@ -43,11 +43,12 @@ public class TeacherAssessmentSheetParser {
         mapHeader("appraiserlastname", "appraiser last name");
         mapHeader("appraisertitle", "appraiser title");
         mapHeader("campuscode", "campus code", "campus");
-        mapHeader("walkthrough1score", "walkthrough 1 score");
-        mapHeader("walkthrough2score", "walkthrough 2 score");
-        mapHeader("walkthrough3score", "walkthrough 3 score");
-        mapHeader("observation1score", "observation 1 score");
-        mapHeader("observation2score", "observation 2 score");
+        // District exports also use short headings such as "WT#1", "WT#2" and "Observation".
+        mapHeader("walkthrough1score", "walkthrough 1 score", "walkthrough 1", "walkthrough #1", "wt#1", "wt 1", "wt1");
+        mapHeader("walkthrough2score", "walkthrough 2 score", "walkthrough 2", "walkthrough #2", "wt#2", "wt 2", "wt2");
+        mapHeader("walkthrough3score", "walkthrough 3 score", "walkthrough 3", "walkthrough #3", "wt#3", "wt 3", "wt3");
+        mapHeader("observation1score", "observation 1 score", "observation 1", "observation", "observation score", "obs");
+        mapHeader("observation2score", "observation 2 score", "observation 2");
         mapHeader("summativescore", "summative score");
     }
 
@@ -66,7 +67,8 @@ public class TeacherAssessmentSheetParser {
     }
 
     public List<TeacherAssessmentSheetRowDto> parseAll(InputStream inputStream, String fileName) throws IOException {
-        if (fileName != null && fileName.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
+        String lower = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
+        if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
             return parseExcel(inputStream);
         }
         return parseCsv(inputStream);
@@ -100,7 +102,7 @@ public class TeacherAssessmentSheetParser {
 
     private List<TeacherAssessmentSheetRowDto> parseExcel(InputStream inputStream) throws IOException {
         List<TeacherAssessmentSheetRowDto> out = new ArrayList<>();
-        try (Workbook workbook = new XSSFWorkbook(inputStream)) {
+        try (Workbook workbook = org.apache.poi.ss.usermodel.WorkbookFactory.create(inputStream)) {
             Sheet sheet = workbook.getSheetAt(0);
             Iterator<Row> it = sheet.iterator();
             if (!it.hasNext()) return out;
@@ -247,7 +249,9 @@ public class TeacherAssessmentSheetParser {
         if (value == null || value.isBlank()) return null;
         String t = value.trim().replace("%", "").trim();
         try {
-            return new BigDecimal(t).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal score = new BigDecimal(t).setScale(2, RoundingMode.HALF_UP);
+            // District sheets use -1 for "not done"; a negative value is never a real score.
+            return score.signum() < 0 ? null : score;
         } catch (NumberFormatException e) {
             log.debug("Unparseable score: {}", value);
             return null;

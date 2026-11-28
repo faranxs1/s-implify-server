@@ -150,9 +150,10 @@ public class TeacherAssessmentUploadController {
         String filename = file.getOriginalFilename();
         if (filename != null
                 && !filename.toLowerCase().endsWith(".csv")
-                && !filename.toLowerCase().endsWith(".xlsx")) {
+                && !filename.toLowerCase().endsWith(".xlsx")
+                && !filename.toLowerCase().endsWith(".xls")) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error(400, "File must be CSV or Excel (.xlsx)"));
+                    .body(ApiResponse.error(400, "File must be CSV or Excel (.xlsx or .xls)"));
         }
 
         TeacherAssessmentUploadRequest request = new TeacherAssessmentUploadRequest();
