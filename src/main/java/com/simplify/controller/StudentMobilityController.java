@@ -1,6 +1,7 @@
 package com.simplify.controller;
 
 import com.simplify.dto.ApiResponse;
+import com.simplify.dto.mobility.StudentMovementList;
 import com.simplify.dto.mobility.StudentQuarterMobilityRequest;
 import com.simplify.dto.mobility.StudentQuarterMobilityResponse;
 import com.simplify.service.mobility.StudentMobilityService;
@@ -41,6 +42,25 @@ public class StudentMobilityController {
         try {
             return ResponseEntity.ok(ApiResponse.success(
                     studentMobilityService.compareToPreviousQuarter(request)));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode())
+                    .body(ApiResponse.error(e.getStatusCode().value(), e.getReason()));
+        }
+    }
+
+    @Operation(
+            summary = "List the students behind the incoming / outgoing counts",
+            description = """
+                    Same comparison as quarter-comparison, plus the students in each group (Local ID, name,
+                    campus, grade, and the other campus for moves within the district). For a year's first
+                    quarter it compares with the last uploaded quarter of the previous year and lists new grade 3
+                    students, graduates and grade 9–11 students with no tested course separately.
+                    """)
+    @PostMapping("/quarter-comparison/students")
+    public ResponseEntity<ApiResponse<StudentMovementList>> students(
+            @Valid @RequestBody StudentQuarterMobilityRequest request) {
+        try {
+            return ResponseEntity.ok(ApiResponse.success(studentMobilityService.listStudents(request)));
         } catch (ResponseStatusException e) {
             return ResponseEntity.status(e.getStatusCode())
                     .body(ApiResponse.error(e.getStatusCode().value(), e.getReason()));
