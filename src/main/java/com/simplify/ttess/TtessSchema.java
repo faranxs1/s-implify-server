@@ -20,9 +20,11 @@ public class TtessSchema implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(TtessSchema.class);
     private final JdbcTemplate jdbc;
+    private final TtessRecordSync recordSync;
 
-    public TtessSchema(JdbcTemplate jdbc) {
+    public TtessSchema(JdbcTemplate jdbc, TtessRecordSync recordSync) {
         this.jdbc = jdbc;
+        this.recordSync = recordSync;
     }
 
     @Override
@@ -36,6 +38,8 @@ public class TtessSchema implements ApplicationRunner {
                 jdbc.execute(s);
             }
             log.info("T-TESS tables ready");
+            int linked = recordSync.syncPending();
+            if (linked > 0) log.info("Linked {} T-TESS form assessment(s) to teacher records", linked);
         } catch (Exception e) {
             log.warn("Could not create T-TESS tables: {}", e.getMessage());
         }

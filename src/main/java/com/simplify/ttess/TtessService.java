@@ -54,9 +54,11 @@ public class TtessService {
     private static final String[] LEVELS = {"Improvement Needed", "Developing", "Proficient", "Accomplished", "Distinguished"};
 
     private final JdbcTemplate jdbc;
+    private final TtessRecordSync recordSync;
 
-    public TtessService(JdbcTemplate jdbc) {
+    public TtessService(JdbcTemplate jdbc, TtessRecordSync recordSync) {
         this.jdbc = jdbc;
+        this.recordSync = recordSync;
     }
 
     // ================= Rubric =================
@@ -300,6 +302,8 @@ public class TtessService {
                         id, n.domainNumber(), n.evidence().trim());
             }
         }
+        // Feed it into the teacher's T-TESS record so the page's cards, charts and teacher list include it.
+        recordSync.sync(id);
         return assessment(id);
     }
 

@@ -75,3 +75,6 @@ CREATE TABLE dbo.TtessAssessmentNotes (
     DomainNumber    INT NOT NULL,
     Evidence        NVARCHAR(MAX) NOT NULL
 );
+
+IF COL_LENGTH(N'dbo.TtessAssessments', N'LinkedRecordId') IS NULL
+ALTER TABLE dbo.TtessAssessments ADD LinkedRecordId INT NULL, LinkedSlot NVARCHAR(40) NULL;
